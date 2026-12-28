@@ -1,41 +1,30 @@
-# Launch & Directory Checklist
+# Launch & Directory Status
 
-## ✅ Done & Live
-- **GitHub repo:** https://github.com/lestercrafton/aisight (CI green, 12/12 tests + 12/12 ground-truth benchmark passing)
+## ✅ Live & Verified (Zero npm Account Needed)
+- **GitHub repo & Release:** https://github.com/lestercrafton/aisight/releases/tag/v1.1.0 (tags `v1.1.0` & `v1`, CI green, 12/12 tests + 12/12 ground-truth benchmark at **100% Precision / 100% Recall**)
+- **Direct CLI install (no npm registry):**
+  - One-shot: `npx -y github:lestercrafton/aisight scan https://example.com`
+  - Local install: `curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh`
 - **Live landing page & audit API:** https://aisight.aisight-cli.workers.dev (**`100/100 A+`**, 0 issues across all 5 pages: `/`, `/docs`, `/benchmarks`, `/privacy`, `/terms`)
 - **Live remote MCP server:** `https://aisight.aisight-cli.workers.dev/mcp` (Streamable HTTP, 4 read-only tools, no auth)
-- **`skills.sh` listing:** https://skills.sh/lestercrafton/aisight/aisight (`npx skills add lestercrafton/aisight`)
-- **Official MCP Registry config:** `server.json` validated (`2025-12-11` schema) + `"mcpName": "io.github.lestercrafton/aisight"` verified + `bin` fixed via `npm pkg fix` + OIDC workflow at `.github/workflows/publish-mcp.yml`
-- **Directory technical blockers cleared:** Verified via `check_agent_listings` — Claude Connectors and ChatGPT Apps both report **Ready to submit**
+- **Official MCP Registry:** **LISTED & ACTIVE** as `io.github.lestercrafton/aisight` (`https://registry.modelcontextprotocol.io/v0/servers?search=aisight`)
+- **`skills.sh` listing:** **LIVE** at https://skills.sh/lestercrafton/aisight/aisight (`npx skills add lestercrafton/aisight`)
+- **All directory blockers cleared:** Verified via `check_agent_listings` — Claude Connectors and ChatGPT Apps both report **Ready to submit**
 
 ---
 
-## ⏳ Remaining Human Sign-Off Steps (~2 Minutes Total)
+## Optional Human-Only Portal Submissions (Copy-Paste Ready)
 
-### 1. Publish `aisight@1.1.0` to npm (2FA click required)
-```bash
-cd /Users/lestercrafton/.gemini/antigravity/scratch/aisight
-npm publish --access public
-```
-(Approve the browser 2FA link when prompted — `npm publish --dry-run` already passes with **zero warnings**.)
+These two web forms have no public API and require your personal account sign-in/click:
 
-### 2. Publish to the Official MCP Registry (right after Step 1)
-```bash
-gh workflow run publish-mcp.yml --repo lestercrafton/aisight
-```
-Then verify:
-```bash
-curl -sS "https://registry.modelcontextprotocol.io/v0/servers?search=aisight"
-```
-
-### 3. Submit to Claude Connectors Directory (https://claude.ai/directory/manage)
+### 1. Claude Connectors Directory (https://claude.ai/directory/manage)
 - **Connector URL:** `https://aisight.aisight-cli.workers.dev/mcp`
 - **Auth:** None (public read-only tools; no reviewer credentials required)
 - **Privacy Policy:** `https://aisight.aisight-cli.workers.dev/privacy`
 - **Terms of Service:** `https://aisight.aisight-cli.workers.dev/terms`
 - **Quick check:** Add as a custom connector in Claude and run each of the 4 tools (`scan_site`, `audit_page`, `check_robots`, `check_agent_readiness`) once before clicking Submit.
 
-### 4. Submit to ChatGPT Apps / OpenAI Plugin Directory (https://platform.openai.com/plugins)
+### 2. ChatGPT Apps / OpenAI Plugin Directory (https://platform.openai.com/plugins)
 - **Website:** `https://aisight.aisight-cli.workers.dev`
 - **MCP Endpoint:** `https://aisight.aisight-cli.workers.dev/mcp`
 - **Support URL:** `https://github.com/lestercrafton/aisight/issues`
