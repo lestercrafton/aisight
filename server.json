@@ -1,8 +1,7 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.lestercrafton/aisight",
-  "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor (28 crawlers, RFC 9309 robots.txt, llms.txt link health, headless Chrome SSR/CSR parity).",
-  "status": "active",
+  "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with stdio and remote MCP.",
   "repository": {
     "url": "https://github.com/lestercrafton/aisight",
     "source": "github"
@@ -10,13 +9,13 @@
   "version": "1.1.0",
   "packages": [
     {
-      "registry_type": "npm",
+      "registryType": "npm",
       "identifier": "aisight",
       "version": "1.1.0",
       "transport": {
         "type": "stdio"
       },
-      "package_arguments": [
+      "packageArguments": [
         {
           "type": "positional",
           "value": "mcp"
@@ -26,7 +25,7 @@
   ],
   "remotes": [
     {
-      "transport_type": "streamable-http",
+      "type": "streamable-http",
       "url": "https://aisight.aisight-cli.workers.dev/mcp"
     }
   ]

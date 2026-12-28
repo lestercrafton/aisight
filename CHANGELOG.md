@@ -15,7 +15,7 @@ All notable changes to `aisight` are documented in this file.
 - **Programmatic ESM API** (`src/index.mjs` + `package.json` `exports` map).
 - **12-archetype deterministic ground-truth benchmark** (`npm run bench`) and **real-world live corpus benchmark** (`npm run bench:live`).
 - **Cloudflare Worker** hosting a dogfooded landing page, `/api/audit`, and Streamable HTTP remote MCP server at `/mcp`.
-- **GitHub Action** (`action.yml`), **CI workflow** (`.github/workflows/ci.yml`), **`SKILL.md`**, and **`server.json`**.
+- **GitHub Action** (`action.yml`), **CI workflow** (`.github/workflows/ci.yml`), **`SKILL.md`**, and **`server.json`** (MCP Registry schema `2025-12-11`, npm `mcpName` ownership marker).
 
 ### Fixed
 - HTML parser now strips comments, `<script>`, `<style>`, `<template>`, and `<noscript>` before extracting headings/links/images, and scopes `<title>` to `<head>` (prevents inline SVG `<title>` and hydration JSON false positives).
