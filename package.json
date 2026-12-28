@@ -29,7 +29,7 @@
     "zero-dependencies"
   ],
   "bin": {
-    "aisight": "./bin/aisight.mjs"
+    "aisight": "bin/aisight.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
