@@ -435,3 +435,28 @@ test('unreachable site marks HTML categories unmeasured, caps score <= 20, and s
   assert.equal(scan.categories.structured_data.score, null);
   assert.equal(scan.categories.ai_citability.score, null);
 });
+
+test('server.json matches the current MCP Registry schema and package.json mcpName', () => {
+  const server = JSON.parse(readFileSync(new URL('../server.json', import.meta.url), 'utf8'));
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
+  assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
+  assert.equal(server.name, 'io.github.lestercrafton/aisight');
+  assert.equal(pkg.mcpName, server.name);
+  assert.equal(server.version, pkg.version);
+  assert.ok(server.description.length >= 1 && server.description.length <= 100);
+
+  assert.equal(server.packages.length, 1);
+  assert.equal(server.packages[0].registryType, 'npm');
+  assert.equal(server.packages[0].identifier, pkg.name);
+  assert.equal(server.packages[0].version, pkg.version);
+  assert.equal(server.packages[0].transport.type, 'stdio');
+  assert.deepEqual(server.packages[0].packageArguments, [{ type: 'positional', value: 'mcp' }]);
+  assert.equal(server.packages[0].registry_type, undefined);
+  assert.equal(server.packages[0].package_arguments, undefined);
+
+  assert.equal(server.remotes.length, 1);
+  assert.equal(server.remotes[0].type, 'streamable-http');
+  assert.equal(server.remotes[0].url, 'https://aisight.aisight-cli.workers.dev/mcp');
+  assert.equal(server.remotes[0].transport_type, undefined);
+});
