@@ -34,8 +34,9 @@ npx -y aisight scan https://example.com --fail-under 85 --max-critical 0
 
 ## MCP Server Mode
 
+- **Remote Streamable HTTP (no install, no auth):** `https://aisight.aisight-cli.workers.dev/mcp`
 - **Local stdio (full crawl + headless Chrome):** `npx -y aisight mcp`
-- **Tools:** `scan_site` (compact LLM summary by default), `audit_page`, `check_robots`, `check_agent_readiness`, `diff_scans`
+- **Tools:** `scan_site` (compact LLM summary by default), `audit_page`, `check_robots`, `check_agent_readiness`, `diff_scans` (stdio)
 - All tools are read-only and idempotent (`readOnlyHint: true`, `idempotentHint: true`).
 
 ## Interpreting Results
@@ -44,3 +45,4 @@ npx -y aisight scan https://example.com --fail-under 85 --max-critical 0
 - **80–89 (`good`):** Solid baseline with minor metadata, schema, or citability gaps.
 - **60–79 (`needs_work`):** Meaningful crawl, rendering, or content defects hurting AI visibility.
 - **`blocked` (capped ≤35, Grade F):** WAF/anti-bot challenge blocked HTML; HTML-dependent categories are honestly marked `N/A (not measured)` rather than guessed.
+- **`unreachable` (capped ≤20, Grade F):** Target could not be reached over HTTP/HTTPS.

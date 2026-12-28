@@ -236,7 +236,7 @@ function renderPage({ origin, path, title, description, schema, bodyHtml, markdo
     </main>
     <footer>
       <span>aisight v${VERSION} — Free MIT open-source software ($0 as of ${UPDATED_DATE}). Last updated: ${UPDATED_DATE}.</span>
-      <span><a href="/llms.txt">llms.txt</a> · <a href="/robots.txt">robots.txt</a> · <a href="/sitemap.xml">sitemap.xml</a> · <a href="/.well-known/mcp.json">mcp.json</a></span>
+      <span><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/llms.txt">llms.txt</a> · <a href="/robots.txt">robots.txt</a> · <a href="/sitemap.xml">sitemap.xml</a> · <a href="/.well-known/mcp.json">mcp.json</a></span>
     </footer>
   </div>
   ${beacon}
@@ -804,6 +804,70 @@ async function handleMcpPost(request, origin, clientIp) {
   );
 }
 
+function privacyPage(origin, request, env) {
+  const title = 'aisight Privacy Policy — Stateless Auditing & Zero Cookies';
+  const description = 'aisight Privacy Policy detailing stateless URL auditing, zero user accounts, zero advertising cookies, privacy-friendly analytics, and contact information.';
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildOrgGraph(origin),
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Privacy Policy', item: `${origin}/privacy` },
+        ],
+      },
+      { '@type': 'WebPage', name: title, dateModified: UPDATED_DATE },
+    ],
+  };
+  const bodyHtml = `
+    <h1>aisight Privacy Policy</h1>
+    <p class="lead">Effective date and last updated: ${UPDATED_DATE}. aisight is designed to be privacy-first, stateless, and free of user accounts or advertising trackers.</p>
+    <h2>Information We Process</h2>
+    <p>When you submit a public URL through the web tester, HTTP API (<code>/api/audit</code>), or remote MCP server (<code>/mcp</code>), aisight fetches only the publicly accessible HTTP responses required to compute your audit report and returns the result directly to you. We do not store scanned URLs, HTML bodies, or audit reports in any database.</p>
+    <h2>Local CLI Usage</h2>
+    <p>When you run the <code>aisight</code> CLI or stdio MCP server locally, all crawling, parsing, and headless Chrome rendering execute on your machine. No audit data is sent to our servers.</p>
+    <h2>Cookies, Analytics &amp; Logs</h2>
+    <p>This website sets no advertising or cross-site tracking cookies. We use cookie-free Cloudflare Web Analytics for aggregate traffic insights. Ephemeral in-memory rate-limit counters reset every 60 seconds.</p>
+    <h2>Contact</h2>
+    <p>For privacy questions, open an issue on <a href="${GITHUB_URL}/issues">GitHub</a>.</p>`;
+  const markdown = `# aisight Privacy Policy\n\nLast updated: ${UPDATED_DATE}\n\nStateless URL auditing with zero user accounts, zero tracking cookies, cookie-free Cloudflare Web Analytics, and SSRF protection. Contact: ${GITHUB_URL}/issues\n`;
+  return renderPage({ origin, path: '/privacy', title, description, schema, bodyHtml, markdown, request, env });
+}
+
+function termsPage(origin, request, env) {
+  const title = 'aisight Terms of Service — MIT License & Acceptable Use';
+  const description = 'Terms of Service for using the aisight website, public audit API, remote MCP server, and MIT-licensed open-source CLI software responsibly.';
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildOrgGraph(origin),
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Terms of Service', item: `${origin}/terms` },
+        ],
+      },
+      { '@type': 'WebPage', name: title, dateModified: UPDATED_DATE },
+    ],
+  };
+  const bodyHtml = `
+    <h1>aisight Terms of Service</h1>
+    <p class="lead">Effective date and last updated: ${UPDATED_DATE}. By using the aisight website, public audit API, remote MCP server, or CLI, you agree to these terms.</p>
+    <h2>Open-Source License</h2>
+    <p>The aisight source code and CLI package are released free of charge ($0 as of ${UPDATED_DATE}) under the MIT License (<a href="${GITHUB_URL}/blob/main/LICENSE">LICENSE</a>).</p>
+    <h2>Acceptable Use</h2>
+    <p>Audit only public websites you own, operate, or have permission to inspect. Do not bypass rate limits, conduct denial-of-service traffic, or probe private/internal networks.</p>
+    <h2>Service Availability &amp; Disclaimer</h2>
+    <p>Hosted endpoints are provided best-effort with a 15 req/min per-IP rate limit and without warranties of any kind. Review suggested changes before deploying to production.</p>
+    <h2>Contact</h2>
+    <p>Questions? Open an issue on <a href="${GITHUB_URL}/issues">GitHub</a>.</p>`;
+  const markdown = `# aisight Terms of Service\n\nLast updated: ${UPDATED_DATE}\n\nMIT-licensed open-source software ($0 free). Audit only public sites you have permission to inspect. Hosted API rate-limited to 15 req/min per IP, provided as-is. Contact: ${GITHUB_URL}/issues\n`;
+  return renderPage({ origin, path: '/terms', title, description, schema, bodyHtml, markdown, request, env });
+}
+
 export default {
   async fetch(request, env) {
     const start = Date.now();
@@ -832,6 +896,8 @@ export default {
     if (path === '/') return respond(homePage(origin, request, env));
     if (path === '/docs') return respond(docsPage(origin, request, env));
     if (path === '/benchmarks') return respond(benchmarksPage(origin, request, env));
+    if (path === '/privacy') return respond(privacyPage(origin, request, env));
+    if (path === '/terms') return respond(termsPage(origin, request, env));
     if (path === '/search') return respond(searchPage(origin, request, url.searchParams.get('q'), env));
 
     // Assets
@@ -899,6 +965,8 @@ export default {
         `  <url><loc>${origin}/</loc><lastmod>${UPDATED_DATE}</lastmod></url>`,
         `  <url><loc>${origin}/docs</loc><lastmod>${UPDATED_DATE}</lastmod></url>`,
         `  <url><loc>${origin}/benchmarks</loc><lastmod>${UPDATED_DATE}</lastmod></url>`,
+        `  <url><loc>${origin}/privacy</loc><lastmod>${UPDATED_DATE}</lastmod></url>`,
+        `  <url><loc>${origin}/terms</loc><lastmod>${UPDATED_DATE}</lastmod></url>`,
         '</urlset>',
         '',
       ].join('\n');
