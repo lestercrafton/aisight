@@ -348,12 +348,19 @@ export function evaluateScan(data) {
   // Content negotiation check: Accept: */* vs text/html
   const noAcceptProbe = (crawlerMatrix || []).find((c) => c.name === 'Agent-NoAccept');
   const htmlProbe = (crawlerMatrix || []).find((c) => c.name === 'Browser-Chrome');
+  const keyCrawlers = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'OAI-SearchBot'];
+  const allKeyCrawlersGotHtml = keyCrawlers.every((name) => {
+    const c = (crawlerMatrix || []).find((x) => x.name === name);
+    return !c || (c.ok && c.contentType.includes('text/html'));
+  });
+  const varyIncludesAccept = /\baccept\b/i.test(noAcceptProbe?.vary || '');
   if (
     noAcceptProbe &&
     htmlProbe &&
     noAcceptProbe.ok &&
     !noAcceptProbe.contentType.includes('text/html') &&
-    htmlProbe.contentType.includes('text/html')
+    htmlProbe.contentType.includes('text/html') &&
+    !(varyIncludesAccept && allKeyCrawlersGotHtml)
   ) {
     add({
       id: 'content-negotiation-non-html-default',
