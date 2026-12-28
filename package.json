@@ -2,7 +2,6 @@
   "name": "aisight",
   "version": "1.1.0",
   "mcpName": "io.github.lestercrafton/aisight",
-  "mcpName": "io.github.lestercrafton/aisight",
   "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with headless Chrome comparison, interactive HTML/SARIF reports, diffing, GitHub Action, MCP server, and remediation generator.",
   "type": "module",
   "author": "Lester Crafton",
@@ -30,7 +29,7 @@
     "zero-dependencies"
   ],
   "bin": {
-    "aisight": "./bin/aisight.mjs"
+    "aisight": "bin/aisight.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
