@@ -1,0 +1,16 @@
+{
+  "name": "aisight",
+  "version": "1.0.0",
+  "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with headless browser comparison, interactive HTML reports, diffing, MCP server, and remediation project generator.",
+  "type": "module",
+  "bin": {
+    "aisight": "./bin/aisight.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}
