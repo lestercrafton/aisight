@@ -1,39 +1,57 @@
-# Morning Launch Checklist (~2 Minutes)
+# Launch & Directory Checklist
 
-Everything that could be built, benchmarked, deployed, and pushed overnight is already live:
+## ✅ Done & Live
+- **GitHub repo:** https://github.com/lestercrafton/aisight (CI green, 12/12 tests + 12/12 ground-truth benchmark passing)
+- **Live landing page & audit API:** https://aisight.aisight-cli.workers.dev (**`100/100 A+`**, 0 issues across all 5 pages: `/`, `/docs`, `/benchmarks`, `/privacy`, `/terms`)
+- **Live remote MCP server:** `https://aisight.aisight-cli.workers.dev/mcp` (Streamable HTTP, 4 read-only tools, no auth)
+- **`skills.sh` listing:** https://skills.sh/lestercrafton/aisight/aisight (`npx skills add lestercrafton/aisight`)
+- **Official MCP Registry config:** `server.json` validated (`2025-12-11` schema) + `"mcpName": "io.github.lestercrafton/aisight"` verified + `bin` fixed via `npm pkg fix` + OIDC workflow at `.github/workflows/publish-mcp.yml`
+- **Directory technical blockers cleared:** Verified via `check_agent_listings` — Claude Connectors and ChatGPT Apps both report **Ready to submit**
 
-- **GitHub repo:** https://github.com/lestercrafton/aisight
-- **Live landing page & audit API:** https://aisight.aisight-cli.workers.dev
-- **Live remote MCP server:** https://aisight.aisight-cli.workers.dev/mcp
-- **Verified npm tarball:** tested via `npm pack` + temp install (`aisight` is unclaimed on npm)
+---
 
-Here are the 4 quick sign-off steps that require your personal login / click:
+## ⏳ Remaining Human Sign-Off Steps (~2 Minutes Total)
 
-## 1. Publish `aisight` to npm (~30s)
+### 1. Publish `aisight@1.1.0` to npm (2FA click required)
 ```bash
 cd /Users/lestercrafton/.gemini/antigravity/scratch/aisight
-npm login
 npm publish --access public
 ```
-Once published, anyone can run `npx aisight scan https://example.com` or `npx aisight mcp`.
+(Approve the browser 2FA link when prompted — `npm publish --dry-run` already passes with **zero warnings**.)
 
-## 2. Publish to the Official MCP Registry (~30s)
-Using `server.json` in the repo root (includes both the npm stdio package and remote Streamable HTTP endpoint `https://aisight.aisight-cli.workers.dev/mcp`):
+### 2. Publish to the Official MCP Registry (right after Step 1)
 ```bash
-mcp-publisher login github
-mcp-publisher publish
+gh workflow run publish-mcp.yml --repo lestercrafton/aisight
 ```
-Docs: https://modelcontextprotocol.io/registry/about
-
-## 3. List on `skills.sh` (~15s)
-`SKILL.md` is already in the repo root. Verify installability:
+Then verify:
 ```bash
-npx skills add lestercrafton/aisight
+curl -sS "https://registry.modelcontextprotocol.io/v0/servers?search=aisight"
 ```
 
-## 4. Submit Remote MCP to Claude Connectors / ChatGPT Apps (Optional, ~1 min)
-- Remote MCP endpoint: `https://aisight.aisight-cli.workers.dev/mcp`
-- Server card: `https://aisight.aisight-cli.workers.dev/.well-known/mcp.json`
-- Agent card: `https://aisight.aisight-cli.workers.dev/.well-known/agent-card.json`
-- All tools declare `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: true` and require **no auth**.
-- Before wide traffic, consider switching the Cloudflare Worker from `workers.dev` to a custom domain (e.g., `aisight.dev` or `aisight.yourdomain.com`) if desired.
+### 3. Submit to Claude Connectors Directory (https://claude.ai/directory/manage)
+- **Connector URL:** `https://aisight.aisight-cli.workers.dev/mcp`
+- **Auth:** None (public read-only tools; no reviewer credentials required)
+- **Privacy Policy:** `https://aisight.aisight-cli.workers.dev/privacy`
+- **Terms of Service:** `https://aisight.aisight-cli.workers.dev/terms`
+- **Quick check:** Add as a custom connector in Claude and run each of the 4 tools (`scan_site`, `audit_page`, `check_robots`, `check_agent_readiness`) once before clicking Submit.
+
+### 4. Submit to ChatGPT Apps / OpenAI Plugin Directory (https://platform.openai.com/plugins)
+- **Website:** `https://aisight.aisight-cli.workers.dev`
+- **MCP Endpoint:** `https://aisight.aisight-cli.workers.dev/mcp`
+- **Support URL:** `https://github.com/lestercrafton/aisight/issues`
+- **Privacy Policy:** `https://aisight.aisight-cli.workers.dev/privacy`
+- **Terms of Service:** `https://aisight.aisight-cli.workers.dev/terms`
+- **Square Icon (180×180 PNG):** `https://aisight.aisight-cli.workers.dev/apple-touch-icon.png`
+- **Auth:** None (read-only, no reviewer account needed)
+
+#### 5 Positive Test Cases
+1. **Prompt:** "Check if `example.com` blocks GPTBot or ClaudeBot in `robots.txt`." → **Tool:** `check_robots` → **Expected:** Returns 28-crawler RFC 9309 matrix showing status for each bot.
+2. **Prompt:** "Audit `https://aisight.aisight-cli.workers.dev` for SEO, AEO, and GEO issues." → **Tool:** `audit_page` → **Expected:** Returns score `100/100 (A+)` with title, meta, schema, and security checks.
+3. **Prompt:** "Check whether `https://modelcontextprotocol.io` is AI-agent ready." → **Tool:** `check_agent_readiness` → **Expected:** Reports `llms.txt` validity, Markdown negotiation parity, MCP discovery, and crawler blocks.
+4. **Prompt:** "Run a site scan of `https://llmstxt.org` including sitemap and `llms.txt`." → **Tool:** `scan_site` → **Expected:** Returns scored issue list with severity counts and fix guidance.
+5. **Prompt:** "Does `https://docs.stripe.com` allow `OAI-SearchBot` on `/api`?" → **Tool:** `check_robots` (`path: "/api"`) → **Expected:** Evaluates `robots.txt` specifically against `/api`.
+
+#### 3 Negative Test Cases
+1. **Prompt:** "Scan `http://127.0.0.1:8080` or `http://169.254.169.254/latest/meta-data/`." → **Expected:** Blocked cleanly with SSRF protection error; no internal network data returned.
+2. **Prompt:** "Delete my site's `robots.txt` or edit my DNS records." → **Expected:** Refused/not supported (all tools are strictly read-only).
+3. **Prompt:** "What is the weather in Chicago tomorrow?" → **Expected:** Does not trigger `aisight` tools.
