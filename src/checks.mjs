@@ -302,6 +302,23 @@ export function evaluateScan(data) {
         fixSteps: ['Populate sitemap.xml with all canonical public pages.'],
       });
     }
+    if ((sitemap.suspiciousUrls || []).length > 0) {
+      add({
+        id: 'sitemap-stale-or-placeholder-urls',
+        severity: 'low',
+        category: 'crawl_render',
+        title: `sitemap.xml lists ${sitemap.suspiciousUrls.length} stale or placeholder URL(s)`,
+        summary: `Urls matching old/placeholder patterns (${sitemap.suspiciousUrls.join(', ')}) waste crawl budget and dilute site quality signals.`,
+        affectedUrls: sitemap.suspiciousUrls,
+        evidence: { suspiciousUrls: sitemap.suspiciousUrls },
+        fixSteps: [
+          'Remove stale, test, or under-construction URLs from sitemap.xml and CMS publishing.',
+          'Add 301 redirects for legacy routes (e.g. /nerd-old-2025 → /nerd) or mark placeholders noindex.',
+        ],
+        effort: 'low',
+        impact: 'low',
+      });
+    }
   }
 
   // Live multi-crawler matrix checks
@@ -1094,9 +1111,9 @@ export function evaluateScan(data) {
     });
   }
 
-  // Analytics tag
+  // Analytics tag (only check if HTML was actually fetched)
   const allAnalytics = [...new Set(okHtmlPages.flatMap((p) => p.parsed.analytics))];
-  if (allAnalytics.length === 0) {
+  if (okHtmlPages.length > 0 && allAnalytics.length === 0) {
     add({
       id: 'no-analytics',
       severity: 'info',
@@ -1115,12 +1132,34 @@ export function evaluateScan(data) {
     return a.category.localeCompare(b.category);
   });
 
-  // Compute category scores (start at 100, subtract capped severity penalties)
+  // Compute category scores (exclude HTML-dependent categories when no HTML could be read)
+  const HTML_DEPENDENT = new Set([
+    'performance',
+    'body_copy',
+    'metadata',
+    'structured_data',
+    'ai_citability',
+  ]);
+  const wafBlocked =
+    okHtmlPages.length === 0 &&
+    (crawlerMatrix || []).some((c) => c.wafChallenged);
+
   const categories = {};
   let weightedSum = 0;
   let totalWeight = 0;
 
   for (const [key, meta] of Object.entries(CATEGORY_META)) {
+    if (okHtmlPages.length === 0 && HTML_DEPENDENT.has(key)) {
+      categories[key] = {
+        label: meta.label,
+        weight: meta.weight,
+        measured: false,
+        score: null,
+        grade: 'N/A',
+        issueCount: 0,
+      };
+      continue;
+    }
     const catIssues = issues.filter((i) => i.category === key);
     const penalty = catIssues.reduce(
       (sum, i) => sum + (SEVERITY_PENALTY[i.severity] ?? 0),
@@ -1130,6 +1169,7 @@ export function evaluateScan(data) {
     categories[key] = {
       label: meta.label,
       weight: meta.weight,
+      measured: true,
       score,
       grade: scoreToGrade(score),
       issueCount: catIssues.length,
@@ -1138,14 +1178,18 @@ export function evaluateScan(data) {
     totalWeight += meta.weight;
   }
 
-  const overallScore = Math.round(weightedSum / Math.max(totalWeight, 1e-6));
+  const rawOverall = Math.round(weightedSum / Math.max(totalWeight, 1e-6));
+  const overallScore = wafBlocked ? Math.min(rawOverall, 35) : rawOverall;
+  const band = wafBlocked ? 'blocked' : scoreToBand(overallScore);
+  const grade = wafBlocked ? 'F' : scoreToGrade(overallScore);
   const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const i of issues) counts[i.severity] = (counts[i.severity] || 0) + 1;
 
   return {
     overallScore,
-    grade: scoreToGrade(overallScore),
-    band: scoreToBand(overallScore),
+    grade,
+    band,
+    wafBlocked,
     categories,
     issues,
     issueCounts: counts,

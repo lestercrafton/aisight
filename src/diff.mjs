@@ -30,7 +30,7 @@ export function diffScans(before, after) {
       label: afterCat.label,
       before: bScore,
       after: afterCat.score,
-      delta: bScore !== null ? afterCat.score - bScore : null,
+      delta: bScore !== null && afterCat.score !== null ? afterCat.score - bScore : null,
     };
   }
 

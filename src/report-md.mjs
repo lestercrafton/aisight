@@ -23,7 +23,8 @@ export function renderMarkdownReport(scan) {
   ];
 
   for (const cat of Object.values(categories)) {
-    lines.push(`| ${cat.label} | ${cat.score} | ${cat.grade} | ${Math.round(cat.weight * 100)}% | ${cat.issueCount} |`);
+    const scoreTxt = cat.score === null || cat.measured === false ? 'N/A (not measured)' : cat.score;
+    lines.push(`| ${cat.label} | ${scoreTxt} | ${cat.grade} | ${Math.round(cat.weight * 100)}% | ${cat.issueCount} |`);
   }
 
   lines.push('', '## Live Multi-Crawler Matrix (Homepage)', '');

@@ -56,6 +56,10 @@ function printSummary(scan) {
   console.log('');
   console.log('Categories:');
   for (const cat of Object.values(scan.categories)) {
+    if (cat.score === null || cat.measured === false) {
+      console.log(`  ${cat.label.padEnd(28)} ${'N/A'.padStart(3)} ${'N/A'.padEnd(3)} ${'░'.repeat(20)} (not measured)`);
+      continue;
+    }
     const barLen = Math.round(cat.score / 5);
     const bar = '█'.repeat(barLen) + '░'.repeat(20 - barLen);
     console.log(`  ${cat.label.padEnd(28)} ${colorScore(cat.score).padStart(12)} ${cat.grade.padEnd(3)} ${bar} (${cat.issueCount} issues)`);

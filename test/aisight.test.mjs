@@ -180,3 +180,64 @@ test('end-to-end scanSite catches deliberate issues on local mock server + diff 
     server.close();
   }
 });
+
+test('WAF-challenged scan marks HTML categories unmeasured, caps score, and sets blocked band', async () => {
+  const longLlms =
+    '# Demo Site\n\n> Summary line for demo site.\n\n' +
+    'Filler documentation paragraph. '.repeat(35) +
+    '\n\n## Key Pages\n- [Home](https://example.com/)\n';
+
+  const server = http.createServer((req, res) => {
+    const url = req.url.split('?')[0];
+    if (url === '/robots.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      return res.end('User-agent: *\nAllow: /\nSitemap: http://127.0.0.1/sitemap.xml\n');
+    }
+    if (url === '/sitemap.xml') {
+      res.writeHead(200, { 'Content-Type': 'application/xml' });
+      return res.end(
+        '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+          '<url><loc>http://127.0.0.1/under-construction</loc></url>' +
+          '<url><loc>http://127.0.0.1/legacy-old-2025</loc></url>' +
+        '</urlset>'
+      );
+    }
+    if (url === '/llms.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end(longLlms);
+    }
+    res.writeHead(403, { 'Content-Type': 'text/html', 'cf-mitigated': 'challenge' });
+    res.end('<html><body>Just a moment...</body></html>');
+  });
+
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  try {
+    const scan = await scanSite(`http://127.0.0.1:${port}`, {
+      maxPages: 5,
+      useBrowser: false,
+      concurrency: 3,
+    });
+    assert.equal(scan.summary.wafBlocked, true);
+    assert.equal(scan.summary.band, 'blocked');
+    assert.equal(scan.summary.grade, 'F');
+    assert.ok(scan.summary.overallScore <= 35, `expected score <= 35, got ${scan.summary.overallScore}`);
+    assert.equal(scan.categories.body_copy.measured, false);
+    assert.equal(scan.categories.body_copy.score, null);
+    assert.equal(scan.categories.metadata.score, null);
+    assert.equal(scan.categories.performance.score, null);
+    assert.equal(scan.categories.structured_data.score, null);
+    assert.equal(scan.categories.ai_citability.score, null);
+    // llms.txt links beyond 600 bytes detected
+    assert.equal(scan.agentReadiness.llmsTxt.hasLinks, true);
+    assert.equal(scan.agentReadiness.llmsTxt.hasH1, true);
+    assert.equal(scan.agentReadiness.llmsTxt.sectionCount, 1);
+    // suspicious sitemap URLs detected
+    assert.equal(scan.sitemap.suspiciousUrls.length, 2);
+    assert.ok(scan.issues.some((i) => i.id === 'sitemap-stale-or-placeholder-urls'));
+    // no false no-analytics warning when HTML couldn't be read
+    assert.ok(!scan.issues.some((i) => i.id === 'no-analytics'));
+  } finally {
+    server.close();
+  }
+});

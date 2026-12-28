@@ -30,7 +30,7 @@ export function findChromeBinary() {
  * Render a URL with headless Chrome and return the parsed DOM metrics.
  */
 export async function renderWithBrowser(url, opts = {}) {
-  const { timeoutMs = 20000, virtualTimeBudgetMs = 5000 } = opts;
+  const { timeoutMs = 15000 } = opts;
   const bin = findChromeBinary();
   if (!bin) {
     return {
@@ -54,7 +54,6 @@ export async function renderWithBrowser(url, opts = {}) {
         '--disable-extensions',
         '--disable-background-networking',
         '--disable-dev-shm-usage',
-        `--virtual-time-budget=${virtualTimeBudgetMs}`,
         '--dump-dom',
         url,
       ],
@@ -65,9 +64,20 @@ export async function renderWithBrowser(url, opts = {}) {
     );
     const elapsedMs = Math.round(performance.now() - startedAt);
     const html = String(stdout || '');
+    if (html.length === 0) {
+      return {
+        ok: false,
+        available: true,
+        binary: bin,
+        elapsedMs,
+        htmlBytes: 0,
+        error: `Headless Chrome returned empty DOM after ${elapsedMs}ms`,
+        parsed: null,
+      };
+    }
     const parsed = parseHtml(html, url);
     return {
-      ok: html.length > 0,
+      ok: true,
       available: true,
       binary: bin,
       elapsedMs,

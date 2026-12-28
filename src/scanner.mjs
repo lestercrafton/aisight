@@ -25,6 +25,11 @@ import { evaluateScan } from './checks.mjs';
 const STATIC_EXT_RX =
   /\.(png|jpe?g|gif|webp|avif|svg|ico|pdf|zip|tar|gz|mp4|webm|mp3|wav|woff2?|ttf|eot|css|js|mjs|json|xml|txt|csv|rss|atom|dmg|exe)$/i;
 
+const API_PATH_RX = /^\/(v\d+|api)\//i;
+
+const SUSPICIOUS_SITEMAP_RX =
+  /(under-construction|coming-soon|old-20\d\d|test-page|draft|staging)/i;
+
 function normalizePageUrl(rawUrl, apexHost) {
   try {
     const u = new URL(rawUrl);
@@ -32,6 +37,7 @@ function normalizePageUrl(rawUrl, apexHost) {
     const h = u.hostname.toLowerCase().replace(/^www\./, '');
     if (h !== apexHost) return null;
     if (STATIC_EXT_RX.test(u.pathname)) return null;
+    if (API_PATH_RX.test(u.pathname)) return null;
     u.hash = '';
     // Keep meaningful query strings out of crawl bloat except root/search
     if (u.search && !/[?&]page=/i.test(u.search)) {
@@ -182,6 +188,7 @@ export async function scanSite(inputUrl, opts = {}) {
     soft404: false,
     urlCount: 0,
     urls: [],
+    suspiciousUrls: [],
     checkedUrls: uniqueSmCandidates,
   };
 
@@ -208,6 +215,7 @@ export async function scanSite(inputUrl, opts = {}) {
         }
       }
       urls = [...new Set(urls)];
+      const suspiciousUrls = urls.filter((u) => SUSPICIOUS_SITEMAP_RX.test(u));
       sitemap = {
         found: true,
         url: smRes.finalUrl,
@@ -215,6 +223,7 @@ export async function scanSite(inputUrl, opts = {}) {
         soft404: false,
         urlCount: urls.length,
         urls: urls.slice(0, 500),
+        suspiciousUrls,
         checkedUrls: uniqueSmCandidates,
       };
       break;
@@ -368,8 +377,7 @@ export async function scanSite(inputUrl, opts = {}) {
   if (useBrowser && homeParsed) {
     onProgress('Comparing headless Chrome DOM against raw crawler HTML...');
     const brHome = await renderWithBrowser(`${startOrigin}/`, {
-      timeoutMs: 22000,
-      virtualTimeBudgetMs: 4500,
+      timeoutMs: 15000,
     });
     if (brHome.ok && brHome.parsed) {
       browserChecks.push({
@@ -414,6 +422,7 @@ export async function scanSite(inputUrl, opts = {}) {
       timeoutMs: 10000,
     });
     const soft404 = res.ok && !p.startsWith('/search') && isSoft404Html(res.contentType, res.body);
+    const fullOkBody = res.ok && !soft404 ? res.body : '';
     return {
       path: p,
       url: `${startOrigin}${p}`,
@@ -422,12 +431,22 @@ export async function scanSite(inputUrl, opts = {}) {
       soft404,
       contentType: res.contentType,
       bytes: res.bytes,
-      bodySample: res.ok && !soft404 ? res.body.slice(0, 600) : '',
+      bodySample: fullOkBody.slice(0, 600),
+      ...(p === '/llms.txt'
+        ? {
+            llmsMetrics: {
+              hasH1: /^#\s+\S/m.test(fullOkBody),
+              hasBlockquote: /^>\s+\S/m.test(fullOkBody),
+              hasLinks: /\[[^\]]+\]\(https?:\/\//.test(fullOkBody),
+              sectionCount: (fullOkBody.match(/^##\s+/gm) || []).length,
+            },
+          }
+        : {}),
     };
   });
 
   const llmsRes = agentResults.find((r) => r.path === '/llms.txt');
-  const llmsBody = llmsRes?.ok ? llmsRes.bodySample : '';
+  const llmsMetrics = llmsRes?.llmsMetrics || { hasH1: false, hasBlockquote: false, hasLinks: false, sectionCount: 0 };
   const llmsTxt = {
     url: `${startOrigin}/llms.txt`,
     status: llmsRes?.status || 0,
@@ -435,9 +454,10 @@ export async function scanSite(inputUrl, opts = {}) {
     contentType: llmsRes?.contentType || '',
     bytes: llmsRes?.bytes || 0,
     valid: !!llmsRes?.ok && llmsRes.bytes > 20,
-    hasH1: /^#\s+\S/m.test(llmsBody),
-    hasBlockquote: /^>\s+\S/m.test(llmsBody),
-    hasLinks: /\[[^\]]+\]\(https?:\/\//.test(llmsBody),
+    hasH1: llmsMetrics.hasH1,
+    hasBlockquote: llmsMetrics.hasBlockquote,
+    hasLinks: llmsMetrics.hasLinks,
+    sectionCount: llmsMetrics.sectionCount,
   };
 
   const llmsFullRes = agentResults.find((r) => r.path === '/llms-full.txt');
@@ -459,7 +479,7 @@ export async function scanSite(inputUrl, opts = {}) {
       bytes: llmsFullRes?.bytes || 0,
     },
     discoveredEndpoints: agentResults.filter((r) => r.ok || r.status === 401 || r.status === 405),
-    allProbes: agentResults.map(({ bodySample, ...rest }) => rest),
+    allProbes: agentResults.map(({ bodySample, llmsMetrics: _m, ...rest }) => rest),
     mcpFound: mcpEndpoints.length > 0,
     linkHeader: linkHeader || null,
     markdownNegotiation: !!crawlerMatrix.find(
@@ -584,10 +604,12 @@ export async function scanSite(inputUrl, opts = {}) {
       overallScore: evalResult.overallScore,
       grade: evalResult.grade,
       band: evalResult.band,
+      wafBlocked: evalResult.wafBlocked,
       pagesCrawled: pages.length,
+      htmlPagesParsed: pages.filter((p) => p.ok && p.isHtml && p.parsed).length,
       issueCounts: evalResult.issueCounts,
       totalIssues: evalResult.issues.length,
-      renderingMode: browserChecks[0]?.comparison?.renderingMode || 'unknown',
+      renderingMode: browserChecks[0]?.comparison?.renderingMode || (evalResult.wafBlocked ? 'blocked' : 'unknown'),
       analyticsDetected: evalResult.analyticsDetected,
       schemaTypesFound: evalResult.schemaTypesFound,
     },
@@ -627,6 +649,7 @@ export async function scanSite(inputUrl, opts = {}) {
       status: sitemap.status,
       soft404: sitemap.soft404,
       urlCount: sitemap.urlCount,
+      suspiciousUrls: sitemap.suspiciousUrls || [],
       sampleUrls: sitemap.urls.slice(0, 30),
     },
     crawlerMatrix,

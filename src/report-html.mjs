@@ -26,18 +26,23 @@ export function renderHtmlReport(scan) {
 
   const categoryCards = Object.entries(categories)
     .map(
-      ([key, cat]) => `
+      ([key, cat]) => {
+        const unmeasured = cat.score === null || cat.measured === false;
+        const c = unmeasured ? '#64748b' : scoreColor(cat.score);
+        const w = unmeasured ? 0 : cat.score;
+        return `
       <div class="cat-card" data-cat="${esc(key)}">
         <div class="cat-top">
           <span class="cat-label">${esc(cat.label)}</span>
-          <span class="cat-grade" style="color:${scoreColor(cat.score)}">${esc(cat.grade)}</span>
+          <span class="cat-grade" style="color:${c}">${esc(cat.grade)}</span>
         </div>
         <div class="cat-score-row">
-          <span class="cat-score">${cat.score}</span>
-          <span class="cat-weight">${Math.round(cat.weight * 100)}% wt · ${cat.issueCount} issue${cat.issueCount === 1 ? '' : 's'}</span>
+          <span class="cat-score">${unmeasured ? 'N/A' : cat.score}</span>
+          <span class="cat-weight">${unmeasured ? 'not measured' : `${Math.round(cat.weight * 100)}% wt · ${cat.issueCount} issue${cat.issueCount === 1 ? '' : 's'}`}</span>
         </div>
-        <div class="bar"><div class="bar-fill" style="width:${cat.score}%;background:${scoreColor(cat.score)}"></div></div>
-      </div>`
+        <div class="bar"><div class="bar-fill" style="width:${w}%;background:${c}"></div></div>
+      </div>`;
+      }
     )
     .join('');
 
