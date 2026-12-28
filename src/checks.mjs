@@ -258,6 +258,121 @@ export function evaluateScan(data) {
         fixSteps: ['Confirm whether blocking training crawlers matches your brand policy; allow if you want broader model visibility.'],
       });
     }
+
+    // Inner-page robots.txt blocking check
+    if ((robots.blockedInnerPages || []).length > 0) {
+      add({
+        id: 'robots-blocks-inner-pages',
+        severity: robots.blockedInnerPages.some((b) => b.crawlers.some((c) => c.purpose === 'search'))
+          ? 'high'
+          : 'medium',
+        category: 'crawl_render',
+        title: `robots.txt disallows ${robots.blockedInnerPages.length} crawled inner page(s) for search/AI crawlers`,
+        summary: `Even though / is allowed, robots.txt blocks inner routes such as ${robots.blockedInnerPages.slice(0, 3).map((b) => b.path).join(', ')}.`,
+        affectedUrls: robots.blockedInnerPages.map((b) => b.url),
+        evidence: { blockedInnerPages: robots.blockedInnerPages.slice(0, 15) },
+        fixSteps: [
+          'Review the matching Disallow rule in /robots.txt and add Allow rules for public routes you want indexed and cited.',
+        ],
+        effort: 'low',
+        impact: 'high',
+      });
+    }
+
+    // Content-Signal directive check
+    const contentSignals = robots.contentSignals || [];
+    const restrictiveSignals = contentSignals.filter(
+      (s) => s.directives?.search === 'no' || s.directives?.['ai-input'] === 'no'
+    );
+    if (restrictiveSignals.length > 0) {
+      add({
+        id: 'ai-optout-directives',
+        severity: 'medium',
+        category: 'crawl_render',
+        title: 'robots.txt Content-Signal restricts search or AI input',
+        summary: `Detected restrictive Content-Signal directive(s): ${restrictiveSignals.map((s) => s.raw).join('; ')}.`,
+        affectedUrls: [`${target.origin}/robots.txt`],
+        evidence: { contentSignals: restrictiveSignals },
+        fixSteps: ['Set Content-Signal: ai-train=yes, search=yes, ai-input=yes (or allow search/ai-input) if you want AI assistants to retrieve and cite your pages.'],
+      });
+    }
+  }
+
+  // noindex / X-Robots-Tag / meta AI opt-out checks
+  const noindexPages = [];
+  const aiOptOutPages = [];
+  for (const p of okHtmlPages) {
+    const metaDirs = new Set(p.parsed.robotsMetaDirectives || []);
+    const xRobotsRaw = String(p.headers?.['x-robots-tag'] || '').toLowerCase();
+    const xDirs = new Set(
+      xRobotsRaw
+        .split(/[,;]+/)
+        .map((t) => t.trim().split(/[\s:]/)[0])
+        .filter(Boolean)
+    );
+    const sources = [];
+    if (metaDirs.has('noindex') || metaDirs.has('none')) sources.push(`meta robots (${p.parsed.robotsMeta})`);
+    if (xDirs.has('noindex') || xDirs.has('none')) sources.push(`X-Robots-Tag (${p.headers['x-robots-tag']})`);
+    if (sources.length > 0) {
+      noindexPages.push({ url: p.finalUrl, sources, isHome: p === homePage });
+    }
+    const optOuts = ['noai', 'noimageai', 'nosnippet'].filter((d) => metaDirs.has(d) || xDirs.has(d));
+    if (optOuts.length > 0) {
+      aiOptOutPages.push({ url: p.finalUrl, directives: optOuts });
+    }
+  }
+  if (noindexPages.length > 0) {
+    const homeBlocked = noindexPages.some((x) => x.isHome);
+    add({
+      id: 'noindex-detected',
+      severity: homeBlocked ? 'critical' : 'high',
+      category: 'crawl_render',
+      title: homeBlocked
+        ? 'Homepage is marked noindex — hidden from search and AI engines'
+        : `${noindexPages.length} page(s) are marked noindex`,
+      summary: `Search engines and AI answer engines will drop these pages from their index. Found on: ${noindexPages.map((x) => x.url).slice(0, 4).join(', ')}.`,
+      affectedUrls: noindexPages.map((x) => x.url),
+      evidence: { pages: noindexPages },
+      fixSteps: [
+        'Remove noindex/none from <meta name="robots"> and the X-Robots-Tag HTTP header on pages meant for public discovery.',
+        'Verify with: curl -sI <url> | grep -i x-robots-tag',
+      ],
+      effort: 'low',
+      impact: 'high',
+    });
+  }
+  if (aiOptOutPages.length > 0 && !issues.some((i) => i.id === 'ai-optout-directives')) {
+    add({
+      id: 'ai-optout-directives',
+      severity: 'info',
+      category: 'crawl_render',
+      title: `${aiOptOutPages.length} page(s) carry AI/snippet opt-out directives (noai/nosnippet)`,
+      summary: `Pages specify restrictive directives (${[...new Set(aiOptOutPages.flatMap((x) => x.directives))].join(', ')}) which limit AI citations and rich snippets.`,
+      affectedUrls: aiOptOutPages.map((x) => x.url),
+      evidence: { pages: aiOptOutPages },
+      fixSteps: ['Confirm whether noai/noimageai/nosnippet is intentional; remove it if you want AI assistants to quote your content.'],
+    });
+  }
+
+  // Redirect chain check (>1 hop before final response, i.e., hops.length > 2)
+  const redirectChainPages = pages.filter((p) => (p.hops || []).length > 2);
+  if (redirectChainPages.length > 0) {
+    add({
+      id: 'redirect-chain',
+      severity: 'low',
+      category: 'crawl_render',
+      title: `${redirectChainPages.length} URL(s) go through multi-hop redirect chains`,
+      summary: `URLs take 2+ redirects before resolving, adding latency and wasting crawl budget.`,
+      affectedUrls: redirectChainPages.map((p) => p.requestedUrl),
+      evidence: {
+        chains: redirectChainPages.slice(0, 10).map((p) => ({
+          requestedUrl: p.requestedUrl,
+          finalUrl: p.finalUrl,
+          hops: p.hops,
+        })),
+      },
+      fixSteps: ['Collapse multi-hop redirects into a single direct 301 redirect to the canonical URL.'],
+    });
   }
 
   // sitemap.xml checks
@@ -317,6 +432,18 @@ export function evaluateScan(data) {
         ],
         effort: 'low',
         impact: 'low',
+      });
+    }
+    if ((sitemap.nonCanonicalUrls || []).length > 0) {
+      add({
+        id: 'sitemap-non-canonical-urls',
+        severity: 'low',
+        category: 'crawl_render',
+        title: `sitemap.xml lists ${sitemap.nonCanonicalUrls.length} non-canonical URL(s) (HTTP or wrong host)`,
+        summary: `Sitemap entries should match the canonical HTTPS origin (${target.canonicalOrigin || target.origin}). Found mismatches like ${sitemap.nonCanonicalUrls.slice(0, 3).join(', ')}.`,
+        affectedUrls: sitemap.nonCanonicalUrls,
+        evidence: { nonCanonicalUrls: sitemap.nonCanonicalUrls.slice(0, 20) },
+        fixSteps: ['Update sitemap generation to emit only canonical HTTPS URLs on the preferred host.'],
       });
     }
   }
@@ -758,6 +885,19 @@ export function evaluateScan(data) {
   }
 
   // Canonical
+  const normalizeCmpUrl = (raw) => {
+    try {
+      const u = new URL(raw);
+      u.hash = '';
+      if (u.pathname.length > 1 && u.pathname.endsWith('/')) {
+        u.pathname = u.pathname.slice(0, -1);
+      }
+      return u.toString();
+    } catch {
+      return String(raw || '').trim();
+    }
+  };
+
   const missingCanonical = okHtmlPages.filter((p) => !p.parsed.canonical);
   if (missingCanonical.length > 0) {
     add({
@@ -768,6 +908,70 @@ export function evaluateScan(data) {
       summary: `Explicit canonical tags prevent duplicate-URL dilution across query params, trailing slashes, and www/apex variants.`,
       affectedUrls: missingCanonical.map((p) => p.finalUrl),
       fixSteps: ['Add <link rel="canonical" href="https://..."> pointing to each page’s preferred HTTPS URL.'],
+    });
+  }
+
+  const canonicalMismatches = [];
+  const canonicalTargetCounts = new Map();
+  const canonicalOgMismatches = [];
+  for (const p of okHtmlPages) {
+    const can = p.parsed.canonical;
+    if (!can) continue;
+    const raw = p.parsed.canonicalRaw || can;
+    const isRelative = !/^https?:\/\//i.test(raw);
+    const isHttpOnHttps = /^https:\/\//i.test(p.finalUrl) && /^http:\/\//i.test(can);
+    const normCan = normalizeCmpUrl(can);
+    const normPage = normalizeCmpUrl(p.finalUrl);
+    if (isRelative || isHttpOnHttps || normCan !== normPage) {
+      canonicalMismatches.push({
+        url: p.finalUrl,
+        canonical: can,
+        canonicalRaw: raw,
+        reason: isRelative
+          ? 'relative canonical href'
+          : isHttpOnHttps
+            ? 'http:// canonical on https:// page'
+            : 'canonical points to a different URL',
+        isHome: p === homePage,
+      });
+      canonicalTargetCounts.set(normCan, (canonicalTargetCounts.get(normCan) || 0) + 1);
+    }
+    const ogUrl = p.parsed.og?.['og:url'];
+    if (ogUrl && normalizeCmpUrl(ogUrl) !== normCan) {
+      canonicalOgMismatches.push({ url: p.finalUrl, canonical: can, ogUrl });
+    }
+  }
+  if (canonicalMismatches.length > 0) {
+    const isCanonicalFarm = [...canonicalTargetCounts.values()].some((c) => c >= 2);
+    const homeWrong = canonicalMismatches.some((m) => m.isHome);
+    add({
+      id: 'canonical-mismatch',
+      severity: isCanonicalFarm || homeWrong ? 'high' : 'medium',
+      category: 'metadata',
+      title: isCanonicalFarm
+        ? `${canonicalMismatches.length} page(s) canonicalize to a shared/wrong URL`
+        : `${canonicalMismatches.length} page(s) have a mismatched or invalid canonical URL`,
+      summary: `Canonical tags should be absolute HTTPS self-referential URLs for each distinct page. Found issues like ${canonicalMismatches.slice(0, 2).map((m) => `${m.url} → ${m.canonical} (${m.reason})`).join('; ')}.`,
+      affectedUrls: canonicalMismatches.map((m) => m.url),
+      evidence: { mismatches: canonicalMismatches.slice(0, 15), isCanonicalFarm },
+      fixSteps: [
+        'Use an absolute https:// canonical matching each route’s own preferred URL.',
+        'Avoid pointing every inner route’s canonical to the homepage.',
+      ],
+      effort: 'low',
+      impact: 'high',
+    });
+  }
+  if (canonicalOgMismatches.length > 0) {
+    add({
+      id: 'canonical-og-url-mismatch',
+      severity: 'low',
+      category: 'metadata',
+      title: `${canonicalOgMismatches.length} page(s) have canonical and og:url disagreeing`,
+      summary: `When <link rel="canonical"> and <meta property="og:url"> differ, search and AI previewers receive conflicting URL signals.`,
+      affectedUrls: canonicalOgMismatches.map((m) => m.url),
+      evidence: { mismatches: canonicalOgMismatches.slice(0, 15) },
+      fixSteps: ['Align og:url to match the exact canonical URL on each page.'],
     });
   }
 
@@ -915,6 +1119,67 @@ export function evaluateScan(data) {
     });
   }
 
+  // Schema.org required property validation
+  const schemaMissingProps = [];
+  const hasNonEmpty = (val) => {
+    if (val === undefined || val === null) return false;
+    if (typeof val === 'string') return val.trim().length > 0;
+    if (Array.isArray(val)) return val.length > 0;
+    return true;
+  };
+  for (const p of okHtmlPages) {
+    for (const ent of p.parsed.jsonLdEntities || []) {
+      const r = ent.raw || {};
+      const missing = [];
+      if (ent.types.includes('Organization') || ent.types.includes('LocalBusiness')) {
+        if (!hasNonEmpty(r.name)) missing.push('name');
+        if (!hasNonEmpty(r.url)) missing.push('url');
+      }
+      if (ent.types.includes('WebSite')) {
+        if (!hasNonEmpty(r.name)) missing.push('name');
+        if (!hasNonEmpty(r.url)) missing.push('url');
+      }
+      if (ent.types.includes('FAQPage')) {
+        if (!hasNonEmpty(r.mainEntity)) missing.push('mainEntity');
+      }
+      if (ent.types.includes('Product') || ent.types.includes('Service')) {
+        if (!hasNonEmpty(r.name)) missing.push('name');
+      }
+      if (
+        ent.types.includes('Article') ||
+        ent.types.includes('BlogPosting') ||
+        ent.types.includes('NewsArticle')
+      ) {
+        if (!hasNonEmpty(r.headline)) missing.push('headline');
+        if (!hasNonEmpty(r.datePublished) && !hasNonEmpty(r.author)) {
+          missing.push('datePublished/author');
+        }
+      }
+      if (ent.types.includes('BreadcrumbList')) {
+        if (!hasNonEmpty(r.itemListElement)) missing.push('itemListElement');
+      }
+      if (missing.length > 0) {
+        schemaMissingProps.push({
+          url: p.finalUrl,
+          types: ent.types,
+          missing: [...new Set(missing)],
+        });
+      }
+    }
+  }
+  if (schemaMissingProps.length > 0) {
+    add({
+      id: 'schema-missing-required-fields',
+      severity: 'low',
+      category: 'structured_data',
+      title: `${schemaMissingProps.length} JSON-LD entity block(s) are missing required properties`,
+      summary: `Schema blocks are valid JSON but omit key fields (${schemaMissingProps.slice(0, 3).map((s) => `${s.types.join('/')}: ${s.missing.join(', ')}`).join('; ')}).`,
+      affectedUrls: [...new Set(schemaMissingProps.map((s) => s.url))],
+      evidence: { entities: schemaMissingProps.slice(0, 15) },
+      fixSteps: ['Populate all required Schema.org properties for each entity type and re-validate with Google Rich Results Test.'],
+    });
+  }
+
   // ── 6. AI CITABILITY ────────────────────────────────────────────────
   if (homePage && !hasAnswerFirstOpening(homePage.parsed)) {
     add({
@@ -1020,6 +1285,49 @@ export function evaluateScan(data) {
       affectedUrls: [`${target.origin}/llms.txt`],
       evidence: agentReadiness.llmsTxt,
       fixSteps: ['Refine /llms.txt to follow the llmstxt.org structure (# Title, > Summary, ## Sections with links).'],
+    });
+  }
+
+  // Verify URLs linked inside /llms.txt
+  const brokenLlmsLinks = (agentReadiness.llmsLinkChecks || []).filter(
+    (l) => !l.ok && (l.status >= 400 || l.status === 0)
+  );
+  if (brokenLlmsLinks.length > 0) {
+    add({
+      id: 'llms-txt-broken-links',
+      severity: 'medium',
+      category: 'agent_readiness',
+      title: `${brokenLlmsLinks.length} link(s) inside /llms.txt returned errors`,
+      summary: `AI agents following /llms.txt hit dead URLs: ${brokenLlmsLinks.slice(0, 3).map((l) => `${l.url} (${l.status || 'ERR'})`).join(', ')}.`,
+      affectedUrls: brokenLlmsLinks.map((l) => l.url),
+      evidence: { brokenLlmsLinks },
+      fixSteps: ['Update or remove broken URLs inside /llms.txt so every referenced link returns HTTP 200.'],
+    });
+  }
+
+  // Markdown negotiation parity check
+  const mdProbe = (crawlerMatrix || []).find((c) => c.name === 'Agent-Markdown');
+  if (
+    mdProbe &&
+    mdProbe.ok &&
+    /text\/(markdown|plain)/i.test(mdProbe.contentType || '') &&
+    homePage &&
+    homePage.parsed.wordCount >= 100 &&
+    mdProbe.wordCount < homePage.parsed.wordCount * 0.3
+  ) {
+    add({
+      id: 'markdown-negotiation-thin',
+      severity: 'low',
+      category: 'agent_readiness',
+      title: 'Markdown response (Accept: text/markdown) is much thinner than HTML',
+      summary: `Homepage HTML has ${homePage.parsed.wordCount} words, but the text/markdown variant only returned ${mdProbe.wordCount} words (${Math.round((mdProbe.wordCount / homePage.parsed.wordCount) * 100)}%).`,
+      affectedUrls: [target.httpsOrigin + '/'],
+      evidence: {
+        htmlWords: homePage.parsed.wordCount,
+        markdownWords: mdProbe.wordCount,
+        contentType: mdProbe.contentType,
+      },
+      fixSteps: ['Return full-parity Markdown containing all headings, key facts, pricing, and links found in the HTML page.'],
     });
   }
 
@@ -1150,6 +1458,7 @@ export function evaluateScan(data) {
   const wafBlocked =
     okHtmlPages.length === 0 &&
     (crawlerMatrix || []).some((c) => c.wafChallenged);
+  const unreachable = okHtmlPages.length === 0 && !wafBlocked;
 
   const categories = {};
   let weightedSum = 0;
@@ -1186,9 +1495,13 @@ export function evaluateScan(data) {
   }
 
   const rawOverall = Math.round(weightedSum / Math.max(totalWeight, 1e-6));
-  const overallScore = wafBlocked ? Math.min(rawOverall, 35) : rawOverall;
-  const band = wafBlocked ? 'blocked' : scoreToBand(overallScore);
-  const grade = wafBlocked ? 'F' : scoreToGrade(overallScore);
+  const overallScore = wafBlocked
+    ? Math.min(rawOverall, 35)
+    : unreachable
+      ? Math.min(rawOverall, 20)
+      : rawOverall;
+  const band = wafBlocked ? 'blocked' : unreachable ? 'unreachable' : scoreToBand(overallScore);
+  const grade = wafBlocked || unreachable ? 'F' : scoreToGrade(overallScore);
   const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const i of issues) counts[i.severity] = (counts[i.severity] || 0) + 1;
 
@@ -1197,6 +1510,7 @@ export function evaluateScan(data) {
     grade,
     band,
     wafBlocked,
+    unreachable,
     categories,
     issues,
     issueCounts: counts,

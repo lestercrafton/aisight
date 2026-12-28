@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-bench:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run unit & integration tests
+        run: npm test
+      - name: Verify npm tarball contents
+        run: npm pack --dry-run
+      - name: Run 12-archetype ground-truth benchmark
+        if: matrix.node-version == 22
+        run: |
+          google-chrome --version || true
+          npm run bench

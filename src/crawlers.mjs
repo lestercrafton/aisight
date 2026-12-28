@@ -1,5 +1,6 @@
 /**
- * 23 Search & AI crawler definitions + RFC 9309 robots.txt parser and evaluator.
+ * 28 Search & AI crawler definitions + strict RFC 9309 robots.txt parser,
+ * percent-encoding normalization, Content-Signal parsing, and evaluator.
  */
 
 export const CRAWLERS = [
@@ -96,6 +97,29 @@ export const CRAWLERS = [
     token: 'Perplexity-User',
   },
   {
+    name: 'GoogleOther',
+    vendor: 'Google',
+    purpose: 'ai_search',
+    userAgent:
+      'Mozilla/5.0 (compatible; GoogleOther; +http://www.google.com/bot.html)',
+    token: 'GoogleOther',
+  },
+  {
+    name: 'MistralAI-User',
+    vendor: 'Mistral',
+    purpose: 'ai_user_fetch',
+    userAgent: 'Mozilla/5.0 (compatible; MistralAI-User/1.0; +https://mistral.ai)',
+    token: 'MistralAI-User',
+  },
+  {
+    name: 'Meta-ExternalFetcher',
+    vendor: 'Meta',
+    purpose: 'ai_user_fetch',
+    userAgent:
+      'meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+    token: 'Meta-ExternalFetcher',
+  },
+  {
     name: 'DuckAssistBot',
     vendor: 'DuckDuckGo',
     purpose: 'ai_search',
@@ -155,7 +179,8 @@ export const CRAWLERS = [
     name: 'meta-externalagent',
     vendor: 'Meta',
     purpose: 'ai_training',
-    userAgent: 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+    userAgent:
+      'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
     token: 'meta-externalagent',
   },
   {
@@ -169,7 +194,8 @@ export const CRAWLERS = [
     name: 'Bytespider',
     vendor: 'ByteDance',
     purpose: 'ai_training',
-    userAgent: 'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)',
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)',
     token: 'Bytespider',
   },
   {
@@ -187,18 +213,60 @@ export const CRAWLERS = [
     userAgent: 'Mozilla/5.0 (compatible; Diffbot/0.1; +http://www.diffbot.com)',
     token: 'Diffbot',
   },
+  {
+    name: 'cohere-ai',
+    vendor: 'Cohere',
+    purpose: 'ai_training',
+    userAgent: 'cohere-ai',
+    token: 'cohere-ai',
+  },
+  {
+    name: 'AI2Bot',
+    vendor: 'AllenAI',
+    purpose: 'ai_training',
+    userAgent: 'Mozilla/5.0 (compatible; AI2Bot/1.0; +https://allenai.org/crawler)',
+    token: 'AI2Bot',
+  },
 ];
 
 export const BROWSER_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 /**
- * Parse a robots.txt body according to RFC 9309.
+ * RFC 9309 §2.2.2 percent-encoding normalization:
+ * decode unreserved %XX octets (A-Za-z0-9-._~) and uppercase hex digits.
+ */
+export function normalizeRobotsPath(p = '') {
+  return String(p).replace(/%([0-9a-fA-F]{2})/g, (_, hex) => {
+    const code = parseInt(hex, 16);
+    const ch = String.fromCharCode(code);
+    if (/[A-Za-z0-9\-._~]/.test(ch)) {
+      return ch;
+    }
+    return `%${hex.toUpperCase()}`;
+  });
+}
+
+function parseContentSignal(value, lineNum, rawLine) {
+  const directives = {};
+  for (const part of String(value).split(',')) {
+    const eq = part.indexOf('=');
+    if (eq < 0) continue;
+    const k = part.slice(0, eq).trim().toLowerCase();
+    const v = part.slice(eq + 1).trim().toLowerCase();
+    if (k && v) directives[k] = v;
+  }
+  return { raw: rawLine.trim(), line: lineNum, directives };
+}
+
+/**
+ * Parse a robots.txt body according to RFC 9309 (+ Content-Signal extension).
  */
 export function parseRobotsTxt(text = '') {
   const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
   const groups = [];
   const sitemaps = [];
+  const contentSignals = [];
 
   let current = null;
   let lastWasUA = false;
@@ -222,7 +290,7 @@ export function parseRobotsTxt(text = '') {
 
     if (field === 'user-agent') {
       if (!current || !lastWasUA) {
-        current = { agents: [], rules: [], crawlDelay: null };
+        current = { agents: [], rules: [], contentSignals: [], crawlDelay: null };
         groups.push(current);
       }
       if (value) current.agents.push(value.toLowerCase());
@@ -231,6 +299,14 @@ export function parseRobotsTxt(text = '') {
     }
 
     lastWasUA = false;
+
+    if (field === 'content-signal') {
+      const sig = parseContentSignal(value, lineNum, rawLine);
+      contentSignals.push(sig);
+      if (current) current.contentSignals.push(sig);
+      continue;
+    }
+
     if (!current) continue;
 
     if (field === 'allow' || field === 'disallow') {
@@ -246,7 +322,7 @@ export function parseRobotsTxt(text = '') {
     }
   }
 
-  return { groups, sitemaps, lineCount: lines.length };
+  return { groups, sitemaps, contentSignals, lineCount: lines.length };
 }
 
 /**
@@ -254,7 +330,7 @@ export function parseRobotsTxt(text = '') {
  */
 function patternToRegex(pattern) {
   let endAnchor = false;
-  let p = pattern;
+  let p = normalizeRobotsPath(pattern);
   if (p.endsWith('$')) {
     endAnchor = true;
     p = p.slice(0, -1);
@@ -264,6 +340,20 @@ function patternToRegex(pattern) {
     .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('.*');
   return new RegExp(`^${escaped}${endAnchor ? '$' : ''}`);
+}
+
+/**
+ * Strict RFC 9309 product token match:
+ * exact match, or crawler token starts with rule agent followed by `-` or `/`.
+ * Prevents arbitrary substring matches like `User-agent: bot` matching `GPTBot`.
+ */
+function agentMatchesCrawler(ruleAgent, crawlerToken) {
+  const a = String(ruleAgent || '').toLowerCase();
+  const t = String(crawlerToken || '').toLowerCase();
+  if (!a || !t) return false;
+  if (a === t) return true;
+  if (t.startsWith(`${a}-`) || t.startsWith(`${a}/`)) return true;
+  return false;
 }
 
 /**
@@ -282,11 +372,12 @@ export function evaluateRobots(parsed, crawlerToken, path = '/') {
   }
 
   const token = String(crawlerToken || '').toLowerCase();
-  const targetPath = path.startsWith('/') ? path : `/${path}`;
+  const targetPath = normalizeRobotsPath(path.startsWith('/') ? path : `/${path}`);
 
   // RFC 9309: pick most specific matching user-agent token across all groups.
   let bestAgentLen = -1;
   let matchedGroups = [];
+  let matchedAgentName = null;
 
   for (const g of parsed.groups) {
     for (const a of g.agents) {
@@ -294,14 +385,16 @@ export function evaluateRobots(parsed, crawlerToken, path = '/') {
         if (bestAgentLen < 0) {
           bestAgentLen = 0;
           matchedGroups = [g];
+          matchedAgentName = '*';
         } else if (bestAgentLen === 0) {
           matchedGroups.push(g);
         }
-      } else if (token.includes(a) || a === token) {
+      } else if (agentMatchesCrawler(a, token)) {
         if (a.length > bestAgentLen) {
           bestAgentLen = a.length;
           matchedGroups = [g];
-        } else if (a.length === bestAgentLen) {
+          matchedAgentName = a;
+        } else if (a.length === bestAgentLen && !matchedGroups.includes(g)) {
           matchedGroups.push(g);
         }
       }
@@ -318,22 +411,23 @@ export function evaluateRobots(parsed, crawlerToken, path = '/') {
     };
   }
 
-  const matchedAgent = bestAgentLen === 0 ? '*' : crawlerToken;
+  const matchedAgent = bestAgentLen === 0 ? '*' : matchedAgentName || crawlerToken;
   const rules = matchedGroups.flatMap((g) => g.rules);
 
-  // Longest matching pattern wins; on tie, Allow wins over Disallow.
+  // Longest matching pattern wins (measured on normalized pattern length without trailing $);
+  // on tie, Allow wins over Disallow.
   let bestRule = null;
   let bestLen = -1;
 
   for (const r of rules) {
     if (r.type === 'disallow' && r.pattern === '') {
-      // Empty Disallow allows everything (0-length match only if nothing longer matches)
       continue;
     }
     if (!r.pattern) continue;
     const rx = patternToRegex(r.pattern);
     if (rx.test(targetPath)) {
-      const len = r.pattern.length;
+      const normPat = normalizeRobotsPath(r.pattern);
+      const len = normPat.length;
       if (
         len > bestLen ||
         (len === bestLen && r.type === 'allow' && bestRule?.type === 'disallow')
@@ -364,7 +458,7 @@ export function evaluateRobots(parsed, crawlerToken, path = '/') {
 }
 
 /**
- * Evaluate all 23 crawlers against parsed robots.txt for a given path.
+ * Evaluate all 28 crawlers against parsed robots.txt for a given path.
  */
 export function evaluateAllCrawlers(parsed, path = '/') {
   return CRAWLERS.map((c) => {

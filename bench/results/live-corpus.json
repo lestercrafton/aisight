@@ -1,0 +1,226 @@
+{
+  "version": "1.1.0",
+  "generatedAt": "2026-12-28T09:05:46.644Z",
+  "sitesTested": 10,
+  "crashes": 0,
+  "p50Ms": 6265,
+  "p95Ms": 21068,
+  "results": [
+    {
+      "url": "https://aplaceforagents.com",
+      "host": "aplaceforagents.com",
+      "ok": true,
+      "score": 99,
+      "grade": "A+",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare"
+      ],
+      "pagesCrawled": 6,
+      "issues": 2,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "yes",
+      "durationMs": 21068
+    },
+    {
+      "url": "https://ovanova.co",
+      "host": "ovanova.co",
+      "ok": true,
+      "score": 35,
+      "grade": "F",
+      "band": "blocked",
+      "wafBlocked": true,
+      "renderingMode": "blocked",
+      "platform": [
+        "Cloudflare"
+      ],
+      "pagesCrawled": 6,
+      "issues": 5,
+      "critical": 1,
+      "high": 1,
+      "llmsTxt": "OK",
+      "markdown": "no",
+      "mcp": "no",
+      "durationMs": 2675
+    },
+    {
+      "url": "https://whywontai.com",
+      "host": "whywontai.com",
+      "ok": true,
+      "score": 91,
+      "grade": "A",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare"
+      ],
+      "pagesCrawled": 6,
+      "issues": 8,
+      "critical": 0,
+      "high": 1,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "yes",
+      "durationMs": 5577
+    },
+    {
+      "url": "https://developers.cloudflare.com",
+      "host": "developers.cloudflare.com",
+      "ok": true,
+      "score": 94,
+      "grade": "A",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare",
+        "Astro"
+      ],
+      "pagesCrawled": 6,
+      "issues": 11,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "yes",
+      "durationMs": 17415
+    },
+    {
+      "url": "https://docs.stripe.com",
+      "host": "docs.stripe.com",
+      "ok": true,
+      "score": 92,
+      "grade": "A",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "nginx"
+      ],
+      "pagesCrawled": 6,
+      "issues": 14,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "yes",
+      "durationMs": 11117
+    },
+    {
+      "url": "https://vercel.com",
+      "host": "vercel.com",
+      "ok": true,
+      "score": 92,
+      "grade": "A",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Vercel",
+        "Next.js"
+      ],
+      "pagesCrawled": 6,
+      "issues": 11,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "no",
+      "durationMs": 6265
+    },
+    {
+      "url": "https://modelcontextprotocol.io",
+      "host": "modelcontextprotocol.io",
+      "ok": true,
+      "score": 95,
+      "grade": "A+",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare",
+        "Vercel",
+        "Next.js"
+      ],
+      "pagesCrawled": 6,
+      "issues": 10,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "yes",
+      "mcp": "yes",
+      "durationMs": 6909
+    },
+    {
+      "url": "https://llmstxt.org",
+      "host": "llmstxt.org",
+      "ok": true,
+      "score": 90,
+      "grade": "A",
+      "band": "excellent",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare"
+      ],
+      "pagesCrawled": 6,
+      "issues": 18,
+      "critical": 0,
+      "high": 0,
+      "llmsTxt": "OK",
+      "markdown": "no",
+      "mcp": "no",
+      "durationMs": 3213
+    },
+    {
+      "url": "https://nodejs.org",
+      "host": "nodejs.org",
+      "ok": true,
+      "score": 89,
+      "grade": "A-",
+      "band": "good",
+      "wafBlocked": false,
+      "renderingMode": "ssr",
+      "platform": [
+        "Cloudflare",
+        "Vercel",
+        "Next.js"
+      ],
+      "pagesCrawled": 6,
+      "issues": 17,
+      "critical": 0,
+      "high": 1,
+      "llmsTxt": "OK",
+      "markdown": "no",
+      "mcp": "no",
+      "durationMs": 6743
+    },
+    {
+      "url": "https://example.com",
+      "host": "example.com",
+      "ok": true,
+      "score": 75,
+      "grade": "B",
+      "band": "needs_work",
+      "wafBlocked": false,
+      "renderingMode": "csr_only",
+      "platform": [
+        "Cloudflare"
+      ],
+      "pagesCrawled": 1,
+      "issues": 26,
+      "critical": 1,
+      "high": 1,
+      "llmsTxt": "missing",
+      "markdown": "no",
+      "mcp": "no",
+      "durationMs": 1898
+    }
+  ]
+}

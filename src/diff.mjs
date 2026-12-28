@@ -3,8 +3,8 @@
  */
 
 export function diffScans(before, after) {
-  const beforeIds = new Map(before.issues.map((i) => [i.id, i]));
-  const afterIds = new Map(after.issues.map((i) => [i.id, i]));
+  const beforeIds = new Map((before.issues || []).map((i) => [i.id, i]));
+  const afterIds = new Map((after.issues || []).map((i) => [i.id, i]));
 
   const resolved = [];
   const remaining = [];
@@ -14,7 +14,16 @@ export function diffScans(before, after) {
     if (!afterIds.has(id)) {
       resolved.push(issue);
     } else {
-      remaining.push({ before: issue, after: afterIds.get(id) });
+      const afterIssue = afterIds.get(id);
+      const beforeCount = issue.affectedCount ?? (issue.affectedUrls || []).length;
+      const afterCount = afterIssue.affectedCount ?? (afterIssue.affectedUrls || []).length;
+      remaining.push({
+        before: issue,
+        after: afterIssue,
+        beforeCount,
+        afterCount,
+        countDelta: afterCount - beforeCount,
+      });
     }
   }
   for (const [id, issue] of afterIds) {
@@ -26,11 +35,12 @@ export function diffScans(before, after) {
   const categoryDeltas = {};
   for (const [key, afterCat] of Object.entries(after.categories || {})) {
     const bScore = before.categories?.[key]?.score ?? null;
+    const aScore = afterCat.score ?? null;
     categoryDeltas[key] = {
       label: afterCat.label,
       before: bScore,
-      after: afterCat.score,
-      delta: bScore !== null && afterCat.score !== null ? afterCat.score - bScore : null,
+      after: aScore,
+      delta: bScore !== null && aScore !== null ? aScore - bScore : null,
     };
   }
 
@@ -41,8 +51,8 @@ export function diffScans(before, after) {
     scoreDelta: after.summary.overallScore - before.summary.overallScore,
     beforeGrade: before.summary.grade,
     afterGrade: after.summary.grade,
-    beforeIssues: before.issues.length,
-    afterIssues: after.issues.length,
+    beforeIssues: (before.issues || []).length,
+    afterIssues: (after.issues || []).length,
     categoryDeltas,
     resolved,
     added,
@@ -64,14 +74,21 @@ export function renderDiffMarkdown(d) {
     '| --- | ---: | ---: | ---: |',
   ];
   for (const c of Object.values(d.categoryDeltas)) {
-    lines.push(`| ${c.label} | ${c.before ?? '—'} | ${c.after} | ${c.delta !== null ? sign(c.delta) : '—'} |`);
+    lines.push(
+      `| ${c.label} | ${c.before ?? '—'} | ${c.after ?? '—'} | ${c.delta !== null ? sign(c.delta) : '—'} |`
+    );
   }
   lines.push('', `## Resolved (${d.resolved.length})`);
   for (const i of d.resolved) lines.push(`- [x] **[${i.severity}]** ${i.title}`);
   if (d.resolved.length === 0) lines.push('- (none)');
 
   lines.push('', `## Remaining (${d.remaining.length})`);
-  for (const { after: i } of d.remaining) lines.push(`- [ ] **[${i.severity}]** ${i.title}`);
+  for (const r of d.remaining) {
+    const i = r.after;
+    const countNote =
+      r.countDelta !== 0 ? ` (${r.beforeCount} → ${r.afterCount} URLs, ${sign(r.countDelta)})` : '';
+    lines.push(`- [ ] **[${i.severity}]** ${i.title}${countNote}`);
+  }
   if (d.remaining.length === 0) lines.push('- (none)');
 
   lines.push('', `## New (${d.added.length})`);

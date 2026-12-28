@@ -1,0 +1,73 @@
+name: 'aisight AI Visibility Audit'
+description: 'Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with SARIF, HTML, and Markdown reports.'
+author: 'Lester Crafton'
+branding:
+  icon: 'eye'
+  color: 'blue'
+
+inputs:
+  url:
+    description: 'Target URL to audit (e.g. https://example.com)'
+    required: true
+  max-pages:
+    description: 'Maximum number of internal pages to crawl'
+    required: false
+    default: '25'
+  fail-under:
+    description: 'Fail the workflow (exit 2) if overall score is below this value (0-100)'
+    required: false
+    default: ''
+  max-critical:
+    description: 'Fail the workflow (exit 2) if critical issue count exceeds this value'
+    required: false
+    default: ''
+  no-browser:
+    description: 'Skip headless Chrome SSR/CSR comparison'
+    required: false
+    default: 'true'
+  out-dir:
+    description: 'Directory to write scan.json, report.html, report.md, and report.sarif'
+    required: false
+    default: 'aisight-report'
+
+outputs:
+  score:
+    description: 'Overall aisight score (0-100)'
+    value: ${{ steps.run.outputs.score }}
+  grade:
+    description: 'Overall aisight letter grade'
+    value: ${{ steps.run.outputs.grade }}
+  sarif-file:
+    description: 'Path to generated SARIF 2.1.0 file'
+    value: ${{ inputs.out-dir }}/report.sarif
+  html-file:
+    description: 'Path to generated interactive HTML report'
+    value: ${{ inputs.out-dir }}/report.html
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run aisight scan
+      id: run
+      shell: bash
+      run: |
+        set -uo pipefail
+        ARGS=("scan" "${{ inputs.url }}" "--max-pages" "${{ inputs.max-pages }}" "--out" "${{ inputs.out-dir }}")
+        if [ "${{ inputs.no-browser }}" = "true" ]; then
+          ARGS+=("--no-browser")
+        fi
+        if [ -n "${{ inputs.fail-under }}" ]; then
+          ARGS+=("--fail-under" "${{ inputs.fail-under }}")
+        fi
+        if [ -n "${{ inputs.max-critical }}" ]; then
+          ARGS+=("--max-critical" "${{ inputs.max-critical }}")
+        fi
+        node "${{ github.action_path }}/bin/aisight.mjs" "${ARGS[@]}"
+        CODE=$?
+        if [ -f "${{ inputs.out-dir }}/scan.json" ]; then
+          SCORE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('${{ inputs.out-dir }}/scan.json','utf8')).summary.overallScore)")
+          GRADE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('${{ inputs.out-dir }}/scan.json','utf8')).summary.grade)")
+          echo "score=$SCORE" >> "$GITHUB_OUTPUT"
+          echo "grade=$GRADE" >> "$GITHUB_OUTPUT"
+        fi
+        exit $CODE

@@ -1,16 +1,63 @@
 {
   "name": "aisight",
-  "version": "1.0.0",
-  "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with headless browser comparison, interactive HTML reports, diffing, MCP server, and remediation project generator.",
+  "version": "1.1.0",
+  "description": "Zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor with headless Chrome comparison, interactive HTML/SARIF reports, diffing, GitHub Action, MCP server, and remediation generator.",
   "type": "module",
+  "author": "Lester Crafton",
+  "license": "MIT",
+  "homepage": "https://github.com/lestercrafton/aisight",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lestercrafton/aisight.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lestercrafton/aisight/issues"
+  },
+  "keywords": [
+    "seo",
+    "aeo",
+    "geo",
+    "ai-visibility",
+    "llms-txt",
+    "robots-txt",
+    "mcp",
+    "mcp-server",
+    "audit",
+    "cli",
+    "sarif",
+    "zero-dependencies"
+  ],
   "bin": {
     "aisight": "./bin/aisight.mjs"
   },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./scanner": "./src/scanner.mjs",
+    "./scanner-core": "./src/scanner-core.mjs",
+    "./crawlers": "./src/crawlers.mjs",
+    "./parser": "./src/html-parser.mjs",
+    "./checks": "./src/checks.mjs",
+    "./diff": "./src/diff.mjs",
+    "./report-html": "./src/report-html.mjs",
+    "./report-md": "./src/report-md.mjs",
+    "./report-sarif": "./src/report-sarif.mjs",
+    "./mcp": "./src/mcp-server.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE",
+    "SKILL.md",
+    "server.json"
+  ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "bench": "node bench/ground-truth.mjs",
+    "bench:live": "node bench/live-corpus.mjs",
+    "pack:check": "npm pack --dry-run"
   },
   "engines": {
     "node": ">=20.0.0"
-  },
-  "license": "MIT"
+  }
 }
