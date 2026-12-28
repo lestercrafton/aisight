@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T10:35:19.834Z",
+  "generatedAt": "2026-12-28T11:34:35.387Z",
   "archetypes": 12,
   "calibratedCount": 12,
   "calibrationAccuracy": 1,
@@ -9,12 +9,12 @@
   "precision": 1,
   "recall": 1,
   "f1": 1,
-  "totalMs": 852,
+  "totalMs": 1030,
   "rows": [
     {
       "name": "01-gold-standard-ssr-agent-ready",
       "description": "Gold-standard SSR + Agent-Ready site (must score 100/100 A+, 0 issues)",
-      "elapsedMs": 46,
+      "elapsedMs": 42,
       "score": 100,
       "grade": "A+",
       "band": "excellent",
@@ -30,7 +30,7 @@
     {
       "name": "02-csr-only-react-spa",
       "description": "Pure CSR SPA injecting body copy & JSON-LD via JS (verified with headless Chrome)",
-      "elapsedMs": 738,
+      "elapsedMs": 919,
       "score": 84,
       "grade": "B+",
       "band": "good",
@@ -46,7 +46,7 @@
     {
       "name": "03-nextjs-hydration-script-trap",
       "description": "Inline hydration <script> with fake <h1>/<img> + SVG <title> must cause 0 false positives",
-      "elapsedMs": 9,
+      "elapsedMs": 8,
       "score": 95,
       "grade": "A+",
       "band": "excellent",
@@ -62,7 +62,7 @@
     {
       "name": "04-accidental-noindex-and-noai",
       "description": "Homepage with meta noindex + Content-Signal search=no",
-      "elapsedMs": 9,
+      "elapsedMs": 8,
       "score": 86,
       "grade": "A-",
       "band": "good",
@@ -78,7 +78,7 @@
     {
       "name": "05-broken-canonical-farm",
       "description": "Inner pages canonicalize to / + og:url mismatch",
-      "elapsedMs": 9,
+      "elapsedMs": 8,
       "score": 91,
       "grade": "A",
       "band": "excellent",
@@ -94,7 +94,7 @@
     {
       "name": "06-soft-404-spa-fallback",
       "description": "200 OK HTML served for /robots.txt, /sitemap.xml, and /llms.txt",
-      "elapsedMs": 6,
+      "elapsedMs": 7,
       "score": 91,
       "grade": "A",
       "band": "excellent",
@@ -110,7 +110,7 @@
     {
       "name": "07-waf-challenged-site",
       "description": "Cloudflare 403 cf-mitigated: challenge site",
-      "elapsedMs": 6,
+      "elapsedMs": 7,
       "score": 35,
       "grade": "F",
       "band": "blocked",
@@ -158,7 +158,7 @@
     {
       "name": "10-broken-llms-and-thin-markdown",
       "description": "Valid /llms.txt containing a 404 link + thin Accept: text/markdown stub",
-      "elapsedMs": 6,
+      "elapsedMs": 7,
       "score": 93,
       "grade": "A",
       "band": "excellent",
@@ -174,7 +174,7 @@
     {
       "name": "11-invalid-and-incomplete-schema",
       "description": "One corrupt JSON-LD block and one valid FAQPage missing mainEntity",
-      "elapsedMs": 7,
+      "elapsedMs": 8,
       "score": 91,
       "grade": "A",
       "band": "excellent",

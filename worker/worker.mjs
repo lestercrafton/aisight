@@ -263,7 +263,7 @@ function buildOrgGraph(origin) {
       name: 'aisight',
       url: `${origin}/`,
       logo: `${origin}/apple-touch-icon.png`,
-      sameAs: [GITHUB_URL, 'https://www.npmjs.com/package/aisight'],
+      sameAs: [GITHUB_URL],
     },
     {
       '@type': 'WebSite',
@@ -327,7 +327,7 @@ function homePage(origin, request, env) {
             name: 'Does aisight provide a remote MCP server?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Yes. Connect AI assistants directly to the remote Streamable HTTP MCP endpoint at /mcp or run the stdio server locally with npx aisight mcp.',
+              text: 'Yes. Connect AI assistants directly to the remote Streamable HTTP MCP endpoint at /mcp or run the stdio server locally with npx -y github:lestercrafton/aisight mcp.',
             },
           },
         ],
@@ -351,16 +351,19 @@ function homePage(origin, request, env) {
     </div>
 
     <h2>Quickstart in 10 seconds</h2>
-    <pre><code># Full site audit with interactive HTML, Markdown &amp; SARIF reports
-npx aisight scan https://example.com --max-pages 30 --out ./out
+    <pre><code># Full site audit directly from GitHub (no npm account needed)
+npx -y github:lestercrafton/aisight scan https://example.com --max-pages 30 --out ./out
+
+# Or install locally once into ~/.local/bin/aisight
+curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh
 
 # Fast single-page audit, robots.txt matrix &amp; AI agent readiness
-npx aisight page https://example.com/pricing
-npx aisight robots https://example.com
-npx aisight agent https://example.com
+aisight page https://example.com/pricing
+aisight robots https://example.com
+aisight agent https://example.com
 
 # Run as a local stdio MCP server in Claude, Cursor, or Antigravity
-npx aisight mcp</code></pre>
+npx -y github:lestercrafton/aisight mcp</code></pre>
 
     <h2>What makes aisight different</h2>
     <div class="grid">
@@ -431,11 +434,12 @@ aisight is a fast, dependency-free command-line auditor and MCP server that expl
 ## Quickstart
 
 \`\`\`bash
-npx aisight scan https://example.com --max-pages 30 --out ./out
-npx aisight page https://example.com/pricing
-npx aisight robots https://example.com
-npx aisight agent https://example.com
-npx aisight mcp
+npx -y github:lestercrafton/aisight scan https://example.com --max-pages 30 --out ./out
+curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh
+aisight page https://example.com/pricing
+aisight robots https://example.com
+aisight agent https://example.com
+npx -y github:lestercrafton/aisight mcp
 \`\`\`
 
 ## Key Features
@@ -517,7 +521,7 @@ function docsPage(origin, request, env) {
   "mcpServers": {
     "aisight": {
       "command": "npx",
-      "args": ["-y", "aisight", "mcp"]
+      "args": ["-y", "github:lestercrafton/aisight", "mcp"]
     }
   }
 }</code></pre>
@@ -1007,13 +1011,14 @@ export default {
         `> Free zero-paywall SEO, AEO, GEO, and AI-agent visibility auditor (v${VERSION}, MIT, $0 as of ${UPDATED_DATE}).`,
         '',
         '## CLI Commands',
-        '- npx aisight scan <url> --max-pages 30 --out ./out',
-        '- npx aisight page <url>',
-        '- npx aisight robots <url>',
-        '- npx aisight agent <url>',
-        '- npx aisight diff <before.json> <after.json>',
-        '- npx aisight fix-project <scan.json> --out ./fix-site',
-        '- npx aisight mcp',
+        '- npx -y github:lestercrafton/aisight scan <url> --max-pages 30 --out ./out',
+        '- curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh',
+        '- aisight page <url>',
+        '- aisight robots <url>',
+        '- aisight agent <url>',
+        '- aisight diff <before.json> <after.json>',
+        '- aisight fix-project <scan.json> --out ./fix-site',
+        '- npx -y github:lestercrafton/aisight mcp',
         '',
         '## Remote MCP Tools',
         `- Endpoint: ${origin}/mcp`,

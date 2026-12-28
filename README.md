@@ -27,34 +27,37 @@
 
 ---
 
-## Quickstart
+## Quickstart (Zero npm Registry Required)
 
 ```bash
-# Full site audit -> scan.json, report.html, report.md, report.sarif
-npx aisight scan https://example.com --max-pages 30 --out ./out
+# Run directly from GitHub with zero installation
+npx -y github:lestercrafton/aisight scan https://example.com --max-pages 30 --out ./out
+
+# Or install the CLI locally into ~/.local/bin/aisight
+curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh
 
 # Fast single-page SEO/AEO/GEO audit
-npx aisight page https://example.com/pricing
+aisight page https://example.com/pricing
 
 # Check robots.txt across 28 search & AI crawlers (RFC 9309 + Content-Signal)
-npx aisight robots https://example.com
+aisight robots https://example.com
 
 # Check llms.txt (+ link health), Markdown parity, and MCP discovery
-npx aisight agent https://example.com
+aisight agent https://example.com
 
 # Diff before vs after (score deltas + URL count deltas)
-npx aisight diff before/scan.json after/scan.json
+aisight diff before/scan.json after/scan.json
 
 # Generate a standalone remediation project with starter configs + verify.sh
-npx aisight fix-project ./out/scan.json --out ./fix-example
+aisight fix-project ./out/scan.json --out ./fix-example
 
 # CI quality gate (exits with code 2 on violation)
-npx aisight scan https://example.com --fail-under 85 --max-critical 0 --format sarif
+aisight scan https://example.com --fail-under 85 --max-critical 0 --format sarif
 ```
 
 Custom staging headers:
 ```bash
-npx aisight scan https://staging.example.com --header "Authorization: Bearer $TOKEN"
+aisight scan https://staging.example.com --header "Authorization: Bearer $TOKEN"
 ```
 
 ---
@@ -80,7 +83,7 @@ All MCP tools declare `readOnlyHint: true`, `destructiveHint: false`, and `idemp
   "mcpServers": {
     "aisight": {
       "command": "npx",
-      "args": ["-y", "aisight", "mcp"]
+      "args": ["-y", "github:lestercrafton/aisight", "mcp"]
     }
   }
 }
@@ -98,7 +101,7 @@ npx skills add lestercrafton/aisight
 ## GitHub Action
 
 ```yaml
-- uses: lestercrafton/aisight@main
+- uses: lestercrafton/aisight@v1
   with:
     url: https://example.com
     fail-under: '85'

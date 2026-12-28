@@ -5,37 +5,40 @@ description: Audit any website's SEO, AEO, GEO, and AI-agent visibility with zer
 
 # aisight — Zero-Paywall AI Visibility Auditor
 
-Audit any public website's readiness for search engines (Google, Bing) and AI assistants (ChatGPT, Claude, Perplexity) with zero npm dependencies, zero API keys, and zero scan limits.
+Audit any public website's readiness for search engines (Google, Bing) and AI assistants (ChatGPT, Claude, Perplexity) with zero npm dependencies, zero API keys, zero accounts, and zero scan limits.
 
-## Quick Commands
+## Quick Commands (Direct from GitHub — no npm account needed)
 
 ```bash
 # Full 8-category audit with HTML, Markdown, JSON, and SARIF reports
-npx -y aisight scan https://example.com --max-pages 30 --out ./aisight-out
+npx -y github:lestercrafton/aisight scan https://example.com --max-pages 30 --out ./aisight-out
+
+# Or install locally once
+curl -fsSL https://raw.githubusercontent.com/lestercrafton/aisight/main/install.sh | sh
 
 # Fast single-page audit
-npx -y aisight page https://example.com/pricing
+npx -y github:lestercrafton/aisight page https://example.com/pricing
 
 # Check robots.txt across 28 search & AI crawlers (RFC 9309 + Content-Signal)
-npx -y aisight robots https://example.com
+npx -y github:lestercrafton/aisight robots https://example.com
 
 # Check llms.txt (+ link health), Markdown negotiation parity & MCP discovery
-npx -y aisight agent https://example.com
+npx -y github:lestercrafton/aisight agent https://example.com
 
 # Diff before vs after scans
-npx -y aisight diff before/scan.json after/scan.json
+npx -y github:lestercrafton/aisight diff before/scan.json after/scan.json
 
 # Generate a standalone remediation workspace with starter configs & verify.sh
-npx -y aisight fix-project ./aisight-out/scan.json --out ./fix-site
+npx -y github:lestercrafton/aisight fix-project ./aisight-out/scan.json --out ./fix-site
 
 # CI quality gate (exits with code 2 on violation)
-npx -y aisight scan https://example.com --fail-under 85 --max-critical 0
+npx -y github:lestercrafton/aisight scan https://example.com --fail-under 85 --max-critical 0
 ```
 
 ## MCP Server Mode
 
 - **Remote Streamable HTTP (no install, no auth):** `https://aisight.aisight-cli.workers.dev/mcp`
-- **Local stdio (full crawl + headless Chrome):** `npx -y aisight mcp`
+- **Local stdio (full crawl + headless Chrome):** `npx -y github:lestercrafton/aisight mcp`
 - **Tools:** `scan_site` (compact LLM summary by default), `audit_page`, `check_robots`, `check_agent_readiness`, `diff_scans` (stdio)
 - All tools are read-only and idempotent (`readOnlyHint: true`, `idempotentHint: true`).
 
