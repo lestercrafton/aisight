@@ -18,6 +18,7 @@ All notable changes to `aisight` are documented in this file.
 - **GitHub Action** (`action.yml`), **CI workflow** (`.github/workflows/ci.yml`), **`SKILL.md`**, and **`server.json`** (MCP Registry schema `2025-12-11`, npm `mcpName` ownership marker).
 
 ### Fixed
+- npm 11 publish warning: `bin.aisight` now uses the canonical path `bin/aisight.mjs` (no leading `./`) so the CLI command is preserved in the published manifest.
 - HTML parser now strips comments, `<script>`, `<style>`, `<template>`, and `<noscript>` before extracting headings/links/images, and scopes `<title>` to `<head>` (prevents inline SVG `<title>` and hydration JSON false positives).
 - Unicode & CJK word counting (`\p{L}\p{N}` + Han/Hiragana/Katakana) and multi-currency (`$`, `€`, `£`, `¥`) price detection.
 - Strict RFC 9309 `User-agent` token matching (eliminates false substring matches like `User-agent: bot` matching `ClaudeBot`).

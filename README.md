@@ -156,7 +156,7 @@ Also exports `aisight/scanner-core` (pure Web APIs, zero `node:*` imports) for C
 ## Development & Tests
 
 ```bash
-npm test         # 12 unit, integration, SSRF, CLI & stdio MCP tests
+npm test         # 13 unit, integration, SSRF, CLI & stdio MCP tests
 npm run bench    # 12-archetype ground-truth benchmark (asserts 100% P/R/calibration)
 npm run bench:live
 npm run pack:check

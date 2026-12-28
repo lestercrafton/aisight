@@ -449,3 +449,11 @@ test('server.json matches the current MCP Registry schema', () => {
   assert.equal(server.remotes[0].url, 'https://aisight.aisight-cli.workers.dev/mcp');
   assert.equal(server.remotes[0].transport_type, undefined);
 });
+
+test('package.json bin path is npm 11 canonical so the aisight command survives publish', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.bin.aisight, 'bin/aisight.mjs');
+  assert.equal(pkg.bin.aisight.startsWith('./'), false);
+  assert.equal(existsSync(new URL('../bin/aisight.mjs', import.meta.url)), true);
+});
